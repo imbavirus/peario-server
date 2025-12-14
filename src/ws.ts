@@ -1,3 +1,4 @@
+import http from 'http';
 import https from 'https';
 import WebSocket from 'ws';
 import { EventEmitter } from 'events';
@@ -11,7 +12,7 @@ class WS {
     public events = new EventEmitter;
     public clients: Client[] = [];
 
-    constructor(server: https.Server, cleanInterval: number) {
+    constructor(server: http.Server | https.Server, cleanInterval: number) {
         this.wss = new WebSocket.Server({ server });
         this.wss.on('connection', (socket: WebSocket) => {
             const client = new Client(socket);

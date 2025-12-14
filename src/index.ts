@@ -1,21 +1,38 @@
 import fs from 'fs';
+import http from 'http';
 import https from 'https';
 import WS from './ws';
-import { PORT, PEM_CERT, PEM_KEY, INTERVAL_CLIENT_CHECK, INTERVAL_ROOM_UPDATE } from './common/config';
+import { PORT, USE_HTTPS, PEM_CERT, PEM_KEY, INTERVAL_CLIENT_CHECK, INTERVAL_ROOM_UPDATE } from './common/config';
 import { ClientEvent, ClientNewRoom, CientJoinRoom, ClientMessage, ClientSync, ClientUserUpdate, ClientUpdateOwnership } from './shared/events/client';
 import { RoomEvent, SyncEvent, MessageEvent, ErrorEvent, UserEvent } from './shared/events/server';
 import RoomManager from './room';
 import { User } from './shared';
 
-const server = https.createServer({
-    cert: fs.readFileSync(PEM_CERT),
-    key: fs.readFileSync(PEM_KEY)
-}, (req, res) => {
+const handler = (req: http.IncomingMessage, res: http.ServerResponse) => {
     res.writeHead(200);
     res.end();
-}).listen(PORT);
+};
 
-console.log(`Listening on port ${PORT}`);
+const hasTls =
+    USE_HTTPS &&
+    Boolean(PEM_CERT) &&
+    Boolean(PEM_KEY) &&
+    fs.existsSync(PEM_CERT) &&
+    fs.existsSync(PEM_KEY);
+
+const server = hasTls
+    ? https.createServer(
+        {
+            cert: fs.readFileSync(PEM_CERT),
+            key: fs.readFileSync(PEM_KEY),
+        },
+        handler
+    )
+    : http.createServer(handler);
+
+server.listen(PORT);
+
+console.log(`Listening on ${hasTls ? 'https' : 'http'} port ${PORT}`);
 
 const wss = new WS(server, INTERVAL_CLIENT_CHECK);
 const roomManager = new RoomManager();
